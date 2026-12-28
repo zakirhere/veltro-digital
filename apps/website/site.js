@@ -48,7 +48,7 @@ const draft=result.querySelector('textarea')
 const copy=document.querySelector('#copy')
 function resetDraft(){result.hidden=true}
 form.oninput=resetDraft
-document.querySelectorAll('article a,#shaft a').forEach((link,index)=>{
+document.querySelectorAll('#equipment article a').forEach((link,index)=>{
   link.onclick=()=>{
     form.elements.Equipment.selectedIndex=index+1
     resetDraft()
