@@ -21,16 +21,20 @@ p{color:#475e70}.hero p{color:#c7d6e1;max-width:455px;font-size:19px;margin-bott
 .grid,form{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
 article{padding:28px;background:white;border:1px solid #dbe1e5;border-radius:8px;display:flex;flex-direction:column;align-items:start}
 article a{color:#aa3700;font-weight:bold;margin-top:auto}article a:hover{text-decoration:underline}
-#shaft,footer{background:#10283d;color:white}#shaft p{color:#c7d6e1;max-width:660px}
+ #industries,footer{background:#10283d;color:white} #industries p{color:#c7d6e1;max-width:660px}
 #quote{background:white}form{max-width:850px}label{font-weight:bold;font-size:14px}input,select,textarea{display:block;margin-top:6px;padding:13px;width:100%;border:1px solid #aebac4;border-radius:4px;background:white;color:inherit;font:16px Arial}
 .wide{grid-column:1/-1}details{padding:20px 0;border-bottom:1px solid #ccd4da}summary{cursor:pointer;font-weight:bold}
 @media(max-width:760px){nav{display:none}.hero,.grid,form{grid-template-columns:100%}section{padding-block:42px}.brand{font-size:20px}.brand:before{width:29px;height:24px}.btn{padding:14px}canvas{width:100%;margin:18px 0 -25px}.actions{font-size:14px}header{gap:4px}}
+#industries ul{padding:0;list-style:none;margin:0 0 32px}
+#industries li{display:grid;grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);gap:12px;padding:18px 0;border-top:1px solid #41576b;color:#c7d6e1}
+#industries strong{color:white;font-size:18px}
+@media(max-width:760px){#industries li{grid-template-columns:1fr;gap:4px}}
 </style>
-<header><a class="brand" href="#">VELTRO</a><nav><a href="#equipment">Equipment</a><a href="#shaft">Elevator shafts</a><a href="#faq">FAQs</a></nav><a class="btn" href="#quote">Rental enquiry ↗</a></header>
+<header><a class="brand" href="#">VELTRO</a><nav><a href="#equipment">Equipment</a><a href="#industries">Industries</a><a href="#faq">FAQs</a></nav><a class="btn" href="#quote">Rental enquiry ↗</a></header>
 <main>
 <section class="hero"><div><small>Mumbai · Thane · Bhiwandi</small>
 <h1>Scaffolding<br>rentals for your<br><span>next project.</span></h1>
-<p>Plan access for façade work, elevator installations and industrial maintenance across the Mumbai region.</p>
+<p>Explore scaffolding and steel props for construction, renovation and industrial projects across the Mumbai region.</p>
 <div class="actions"><a class="btn" href="#quote">Prepare an enquiry ↗</a><a href="#equipment">View equipment ↓</a></div></div>
 <canvas width="1200" height="1100" aria-label="Concept illustration of a steel scaffold with orange decks"></canvas></section>
 <section id="equipment"><small>Equipment catalogue</small><h2>What do you need on site?</h2>
@@ -40,7 +44,17 @@ article a{color:#aa3700;font-weight:bold;margin-top:auto}article a:hover{text-de
 <article><h3>Adjustable steel props</h3><p>For formwork support, include the prop type, extension range and quantity from your project specification.</p><a href="#quote">Enquire about props ↗</a></article>
 <article><h3>Lift shaft barricades</h3><p>For full-height or short-height barriers, include opening dimensions, the number of landings and the required type.</p><a href="#quote">Enquire about barricades ↗</a></article>
 </div></section>
-<section id="shaft"><h2>Planning an elevator installation?</h2><p>Request shaft scaffolding and landing barricades together. Include shaft dimensions, number of lifts and stops, and whether you need transport, installation or dismantling priced separately.</p><a class="btn" href="#quote">Prepare a shaft enquiry ↗</a></section>
+<section id="industries">
+<h2>Scaffolding solutions for every industry</h2>
+<ul>
+<li><strong>Residential &amp; commercial construction</strong><span>Cuplock systems, H-frames and adjustable steel props for building projects.</span></li>
+<li><strong>Industrial maintenance</strong><span>Access scaffolding for equipment servicing in factories and warehouses.</span></li>
+<li><strong>Building renovation</strong><span>H-frames and Cuplock scaffolding for painting, plastering and façade repairs.</span></li>
+<li><strong>Infrastructure projects</strong><span>Temporary access platforms and support equipment for civil works.</span></li>
+<li><strong>Elevator installation</strong><span>Shaft scaffolding and landing barricades for lift installations.</span></li>
+</ul>
+<a class="btn" href="#quote">Discuss your project →</a>
+</section>
 <section id="quote"><small>Project details</small><h2>Prepare a rental enquiry</h2>
 <p>Include your material list if you have one. Availability, pricing and services require confirmation.</p>
 <form>
