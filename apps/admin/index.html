@@ -13,7 +13,11 @@ button:hover{filter:brightness(.92)}.alt{background:#e4edf4}h1,h2{letter-spacing
 .stats{border-radius:10px;padding:20px}.stats b{display:block;font-size:23px}.stats span{color:#cddbe7;font-size:13px}
 table{width:100%;border-collapse:collapse;min-width:760px}td,th{padding:7px;text-align:left;border-bottom:1px solid #e5ebef}td input{margin:0;padding:7px}td:first-child{width:26%}td:nth-child(n+2):nth-child(-n+4){width:14%}
 #msg,#warning{color:#913d0c;font-weight:600}#msg{position:sticky;top:0;background:#fff1dd;padding:8px;z-index:1}#msg:empty{display:none}
-#history button{display:block;width:100%;text-align:left;padding:15px}.scroll{overflow:auto}.pick{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.pick select{width:auto;min-width:260px;margin:0}#items td{padding:4px}#items input{margin:0;padding:6px}#items td:first-child{width:28%}
+#history>div{display:flex;align-items:stretch;gap:6px;margin:8px 0}
+#history button{width:auto;margin:0;padding:12px}
+#history .alt{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere}
+#history .delete{background:#fff1ef;color:#a21c14;border:1px solid #f3c6be}
+.scroll{overflow:auto}.pick{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.pick select{width:auto;min-width:260px;margin:0}#items td{padding:4px}#items input{margin:0;padding:6px}#items td:first-child{width:28%}
 @media(max-width:600px){article,form{padding:13px}header{gap:6px}.stats b{font-size:18px}}
 </style>
 <header><b><i>V</i>ELTRO</b><span id="user">Partner access</span><button id="out" class="alt" hidden>Sign out</button></header>
@@ -22,7 +26,7 @@ table{width:100%;border-collapse:collapse;min-width:760px}td,th{padding:7px;text
 <label>Password<input required type="password" id="pw" autocomplete="current-password"></label><button>Sign in →</button></form>
 <div id="app" hidden>
 <button id="new">New quote</button><button class="alt" id="past">Saved quotes</button><button class="alt" id="cat">Catalogue</button>
-<article hidden id="library"><h2>Saved quotes</h2><input id="search" placeholder="Search project, author or quote number"><div id="history"></div></article>
+<article hidden id="library"><div class="pick"><h2 id="historyTitle">Saved quotes</h2><button type="button" class="alt" id="trash">Deleted quotes</button></div><input id="search" placeholder="Search project, author or quote number"><div id="history"></div></article>
 <article hidden id="catalogue"><h2>Material catalogue</h2>
 <small>Reference rates from Lotus Trading Co. quotation 26-27/16 (5 May 2026), subject to vendor reconfirmation. Changes apply to new rows only: saved quotes keep their own rates.</small>
 <div class="scroll"><table><thead><tr><th>Material</th><th>Unit</th><th>kg / piece</th><th>&#8377; / pc / mo</th><th>Note</th><th>Updated</th><th></th></tr></thead><tbody id="items"></tbody></table></div>
