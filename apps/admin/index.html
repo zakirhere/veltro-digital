@@ -13,119 +13,30 @@ button:hover{filter:brightness(.92)}.alt{background:#e4edf4}h1,h2{letter-spacing
 .stats{border-radius:10px;padding:20px}.stats b{display:block;font-size:23px}.stats span{color:#cddbe7;font-size:13px}
 table{width:100%;border-collapse:collapse;min-width:760px}td,th{padding:7px;text-align:left;border-bottom:1px solid #e5ebef}td input{margin:0;padding:7px}td:first-child{width:26%}td:nth-child(n+2):nth-child(-n+4){width:14%}
 #msg,#warning{color:#913d0c;font-weight:600}#msg{position:sticky;top:0;background:#fff1dd;padding:8px;z-index:1}#msg:empty{display:none}
-#history button{display:block;width:100%;text-align:left;padding:15px}
+#history button{display:block;width:100%;text-align:left;padding:15px}.scroll{overflow:auto}.pick{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.pick select{width:auto;min-width:260px;margin:0}#items td{padding:4px}#items input{margin:0;padding:6px}#items td:first-child{width:28%}
 @media(max-width:600px){article,form{padding:13px}header{gap:6px}.stats b{font-size:18px}}
 </style>
 <header><b><i>V</i>ELTRO</b><span id="user">Partner access</span><button id="out" class="alt" hidden>Sign out</button></header>
 <main><div id="msg" role="status"></div>
-<form id="login"><h1>Quote workspace</h1><label>Partner<select id="who"><option>Zakir</option><option>Ayaz</option></select></label>
+<form id="login"><h1>Quote workspace</h1><label>Name<input required id="who" autocomplete="username" maxlength="60" placeholder="Zakir"></label>
 <label>Password<input required type="password" id="pw" autocomplete="current-password"></label><button>Sign in →</button></form>
 <div id="app" hidden>
-<button id="new">New quote</button><button class="alt" id="past">Saved quotes</button>
+<button id="new">New quote</button><button class="alt" id="past">Saved quotes</button><button class="alt" id="cat">Catalogue</button>
 <article hidden id="library"><h2>Saved quotes</h2><input id="search" placeholder="Search project, author or quote number"><div id="history"></div></article>
+<article hidden id="catalogue"><h2>Material catalogue</h2>
+<small>Reference rates from Lotus Trading Co. quotation 26-27/16 (5 May 2026), subject to vendor reconfirmation. Changes apply to new rows only: saved quotes keep their own rates.</small>
+<div class="scroll"><table><thead><tr><th>Material</th><th>Unit</th><th>kg / piece</th><th>&#8377; / pc / mo</th><th>Note</th><th>Updated</th><th></th></tr></thead><tbody id="items"></tbody></table></div>
+<button type="button" id="additem" class="alt">+ Catalogue item</button></article>
 <form id="editor"><h1 id="title">New rental quote</h1>
 <label>Customer / project<input required maxlength="180" id="project" placeholder="Project name and location"></label>
 <div id="fields" class="fields"></div>
 <div class="stats" id="stats"></div><p id="warning"></p>
 <h2>Materials per shaft</h2>
 <small>Internal costing only. The sample uses provisional quantities and weights. Verify the approved BOQ and compatible sizes before quoting. Dimension changes do not redesign the scaffold.</small>
-<p><button type="button" id="example" class="alt">Load 100 m / 30-floor example</button></p>
-<div style="overflow:auto"><table><thead><tr><th>Material</th><th>Qty / shaft</th><th>kg / piece</th><th>₹ / pc / mo</th><th>All pcs</th><th>Total kg</th><th>₹ / mo</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="pick"><select id="pick" aria-label="Add from catalogue"><option value="">+ Add from catalogue…</option></select><button type="button" id="example" class="alt">Load 100 m / 30-floor example</button></p>
+<div class="scroll"><table><thead><tr><th>Material</th><th>Qty / shaft</th><th>kg / piece</th><th>₹ / pc / mo</th><th>All pcs</th><th>Total kg</th><th>₹ / mo</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
 <button type="button" id="add" class="alt">+ Material</button>
 <p><label>Notes and rate sources<textarea id="notes" maxlength="2000" rows="3"></textarea></label></p>
 <button id="save">Save new quote</button> <small>Every save keeps a separate copy.</small>
 </form></div></main>
-<script>
-const $=id=>document.getElementById(id)
-const fields={width:'Width (m)',depth:'Depth (m)',height:'Height (m)',floors:'Floors',shafts:'Identical shafts',months:'Months',extra:'One-time fees ₹',tax:'Tax %'}
-const sample=[['Base jack',4,3.5,20],['Vertical 3 m',136,14.2,45],['Ledger 1.2 m',400,4.4,null],['Steel plank',4,18.5,90],['Safety net',30,1,null],['Full-height barricade',30,30,400]]
-const blank={project:'',width:1.5,depth:1.5,height:100,floors:30,shafts:1,months:1,extra:0,tax:0,notes:'',rows:[]}
-let saved=[]
-const fmt=n=>n.toLocaleString('en-IN',{maximumFractionDigits:2})
-for(const [id,label] of Object.entries(fields)){
- const whole=['floors','months','shafts'].includes(id)
- $('fields').insertAdjacentHTML('beforeend','<label>'+label+'<input required type="number" id="'+id+'" step="'+(whole?1:'any')+'" min="'+(whole?1:['extra','tax'].includes(id)?0:0.01)+'"></label>')
-}
-function row(r={}){
- const tr=$('rows').insertRow()
- for(const key of ['name','qty','kg','rate']){
- const input=document.createElement('input')
- if(key!=='name'){input.type='number';input.min=0;input.step=key==='qty'?1:'any'}
- input.required=key!=='rate';input.value=r[key]??'';input.placeholder=key==='rate'?'TBD':''
- input.setAttribute('aria-label',key);tr.insertCell().append(input)
- }
- for(let i=0;i<3;i++)tr.insertCell()
- const remove=document.createElement('button');remove.type='button';remove.className='alt';remove.textContent='×';remove.title='Remove material'
- remove.onclick=()=>{tr.remove();update()};tr.insertCell().append(remove)
-}
-function read(){
- const q={project:$('project').value.trim(),notes:$('notes').value,rows:[]}
- for(const id in fields)q[id]=+$(id).value
- for(const tr of $('rows').rows){
- const [name,qty,kg,rate]=Array.from(tr.querySelectorAll('input'),i=>i.value)
- q.rows.push({name,qty:+qty,kg:+kg,rate:rate===''?null:+rate})
- }
- return q
-}
-function totals(q,draw=false){
- let pcs=0,weight=0,monthly=0,missing=0
- q.rows.forEach((r,i)=>{
- const n=r.qty*q.shafts,w=n*r.kg,c=n*r.rate
- pcs+=n;weight+=w;monthly+=c
- if(n&&r.rate===null)missing++
- if(draw)[fmt(n),fmt(w),r.rate===null?'TBD':fmt(c)].forEach((v,j)=>$('rows').rows[i].cells[j+4].textContent=v)
- })
- return {pcs,weight,monthly,missing,total:(monthly*q.months+q.extra)*(1+q.tax/100)}
-}
-function update(){
- const {pcs,weight,monthly,missing,total}=totals(read(),true)
- $('stats').innerHTML=[['Pieces',pcs],['Weight · kg',weight],['Known rent / month ₹',monthly],[missing?'Partial total ₹':'Project total ₹',total]].map(([k,v])=>'<div><span>'+k+'</span><b>'+fmt(v)+'</b></div>').join('')
- $('warning').textContent=missing?missing+' missing rate(s) excluded. Confirm tax and fees.':''
-}
-function openQuote(q,id){
- $('msg').textContent='';$('editor').hidden=false;$('library').hidden=true
- $('title').textContent=id?'Review #'+id:'New rental quote'
- $('save').textContent=id?'Save as new quote':'Save new quote'
- for(const key in q)if(key!=='rows'&&$(key)&&Object.hasOwn(blank,key))$(key).value=q[key]
- $('rows').replaceChildren();q.rows.forEach(row);update()
-}
-$('example').onclick=()=>{
- if(($('rows').rows.length||$('project').value||$('notes').value)&&!confirm('Replace current draft with example?'))return
- openQuote({...blank,project:'Sample · 100 m elevator shaft',notes:'Lotus historical rates and estimated barricade rate. Verify sizes, supports, bracing, connectors and all omitted items. No tax assumed.',rows:sample.map(([name,qty,kg,rate])=>({name,qty,kg,rate}))})
-}
-$('add').onclick=()=>{row();update()}
-$('editor').oninput=()=>{$('msg').textContent='';update()}
-async function api(path,data){
- const r=await fetch('/'+path,{headers:{'X-Veltro':'1','Content-Type':'application/json'},method:data?'POST':'GET',body:JSON.stringify(data)})
- const value=await r.json()
- if(!r.ok)throw Error(value)
- return value
-}
-const run=f=>async e=>{e?.preventDefault();try{await f()}catch(err){$('msg').textContent=err.message}}
-function enter(name){
- $('user').textContent=name;$('login').hidden=true;$('app').hidden=$('out').hidden=false;openQuote(blank)
-}
-$('login').onsubmit=run(async()=>{enter(await api('login',{name:$('who').value,password:$('pw').value}));$('pw').value=''})
-$('out').onclick=run(async()=>{await api('logout',{});location.reload()})
-$('new').onclick=()=>openQuote(blank)
-$('editor').onsubmit=run(async()=>{
- const q=read()
- if(!q.rows.length)throw Error('Add at least one material.')
- $('save').disabled=true
- try{const id=await api('quotes',q);openQuote(q,id);$('msg').textContent='Saved quote #'+id+' to shared history.';window.scrollTo(0,0)}
- finally{$('save').disabled=false}
-})
-function historyList(){
- $('history').replaceChildren()
- for(const r of saved){
- const t=totals(r.data), b=document.createElement('button')
- b.textContent='#'+r.id+' · '+r.data.project+' · '+r.author+' · '+r.created+' UTC · '+fmt(t.weight)+' kg · ₹'+fmt(t.total)+(t.missing?' (partial)':'')
- if(!b.textContent.toLowerCase().includes($('search').value.toLowerCase()))continue
- b.className='alt';b.onclick=()=>openQuote(r.data,r.id);$('history').append(b)
- }
- if(!$('history').children.length)$('history').textContent='No matching quotes.'
-}
-$('search').oninput=historyList
-$('past').onclick=run(async()=>{saved=await api('quotes');$('msg').textContent='';$('library').hidden=false;$('editor').hidden=true;historyList()})
-api('me').then(enter).catch(()=>{})
-</script></html>
+<script src="admin.js"></script></html>

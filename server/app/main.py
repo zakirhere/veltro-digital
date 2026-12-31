@@ -11,8 +11,10 @@ import logging
 import os
 import time
 from collections import defaultdict, deque
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -23,7 +25,22 @@ WEBSITE_DIR = os.path.join(ROOT, "apps", "website")
 DATA_DIR = os.environ.get("DATA_DIR", os.path.join(ROOT, "server", "data"))
 MAX_BODY_BYTES = 64 * 1024
 
-app = FastAPI(title="Veltro", docs_url=None, redoc_url=None, openapi_url=None, max_body_size=MAX_BODY_BYTES)
+ADMIN_DIR = os.path.join(ROOT, "apps", "admin")
+
+
+@asynccontextmanager
+async def lifespan(_app):
+    from . import admin
+    admin.init(os.environ.get("DATA_DIR", DATA_DIR))
+    if not admin.USERS:
+        log.warning("No admin users: set USER_<NAME>_PASSWORD (16+ characters) in the environment.")
+    else:
+        log.info("Admin users: %s", ", ".join(u[0] for u in admin.USERS.values()))
+    yield
+
+
+app = FastAPI(title="Veltro", docs_url=None, redoc_url=None, openapi_url=None, max_body_size=MAX_BODY_BYTES,
+              lifespan=lifespan)
 
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
        "connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'")
@@ -65,6 +82,18 @@ def health():
     return {"ok": True}
 
 
-# ---------- Website ----------
+# Quote workspace API (/api/admin/...)
+from . import admin as _admin  # noqa: E402
+app.include_router(_admin.router)
+
+
+# ---------- Admin page and website ----------
+@app.get("/admin", include_in_schema=False)
+def admin_redirect():
+    return RedirectResponse("/admin/")
+
+
+app.mount("/admin/", StaticFiles(directory=ADMIN_DIR, html=True), name="admin")
+
 # Mounted last, so /api/ routes above take priority.
 app.mount("/", StaticFiles(directory=WEBSITE_DIR, html=True), name="website")

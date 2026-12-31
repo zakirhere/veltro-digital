@@ -1,0 +1,13 @@
+[Unit]
+Description=Veltro database backup
+
+[Service]
+Type=oneshot
+User=veltro
+EnvironmentFile=/etc/veltro.env
+ExecStart=/bin/bash /opt/veltro/deploy/backup.sh
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/veltro

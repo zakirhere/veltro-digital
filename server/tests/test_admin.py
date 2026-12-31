@@ -1,0 +1,123 @@
+"""Quote workspace tests (replaces apps/admin/test.py). Run: cd server && .venv/bin/pytest -q"""
+import secrets
+
+import pytest
+from fastapi.testclient import TestClient
+
+PW = {"Zakir": secrets.token_hex(12), "Ayaz": secrets.token_hex(12)}
+H = {"X-Veltro": "1"}
+QUOTE = dict(project="Thane", width=1.5, depth=1.5, height=100, shafts=1, floors=30, months=3, extra=0, tax=0,
+             notes="", rows=[dict(name="Ledger", qty=400, kg=4.4, rate=None)])
+
+
+@pytest.fixture()
+def client(tmp_path, monkeypatch):
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    for name, pw in PW.items():
+        monkeypatch.setenv(f"USER_{name.upper()}_PASSWORD", pw)
+    monkeypatch.setenv("USER_SHORT_PASSWORD", "too-short")          # ignored: under 16 characters
+    from app import admin, main
+    admin.USERS = admin.load_users()
+    main._hits.clear()
+    with TestClient(main.app) as c:
+        yield c
+
+
+def login(c, name):
+    r = c.post("/api/admin/login", json={"name": name, "password": PW[name.title()]}, headers=H)
+    assert r.status_code == 200, r.text
+    return r
+
+
+def test_pages(client):
+    assert "Veltro" in client.get("/").text
+    page = client.get("/admin/").text
+    assert "Quote workspace" in page and '<script src="admin.js">' in page and "<script>" not in page
+    assert client.get("/admin/admin.js").status_code == 200
+    assert client.get("/admin", follow_redirects=False).headers["location"] == "/admin/"
+    # The old Node server and test are not served any more.
+    assert client.get("/admin/server.mjs").status_code == 404
+
+
+def test_users_from_environment(client):
+    from app import admin
+    assert sorted(u[0] for u in admin.USERS.values()) == ["Ayaz", "Zakir"]
+
+
+def test_two_users_share_quotes(client):
+    # Port of the Node test: Zakir saves, Ayaz sees it and saves a revision.
+    assert client.get("/api/admin/quotes", headers=H).status_code == 401
+    assert client.post("/api/admin/login", json={"name": "Zakir", "password": "wrong"}, headers=H).status_code == 401
+    login(client, "Zakir")
+    assert client.get("/api/admin/me", headers=H).json() == "Zakir"
+    assert client.post("/api/admin/quotes", json=dict(QUOTE, shafts=-1), headers=H).status_code == 422
+    assert client.post("/api/admin/quotes", json=QUOTE, headers=H).status_code == 201
+    client.post("/api/admin/logout", headers=H)
+    assert client.get("/api/admin/quotes", headers=H).status_code == 401
+
+    login(client, "ayaz")                                            # name is case-insensitive
+    record = client.get("/api/admin/quotes", headers=H).json()[0]
+    assert record["author"] == "Zakir" and record["data"] == QUOTE
+    client.post("/api/admin/quotes", json=dict(QUOTE, months=5), headers=H)
+    quotes = client.get("/api/admin/quotes", headers=H).json()
+    assert len(quotes) == 2 and quotes[0]["author"] == "Ayaz" and quotes[0]["data"]["months"] == 5
+
+
+def test_header_required(client):
+    login(client, "Zakir")
+    assert client.get("/api/admin/quotes").status_code == 403
+    assert client.post("/api/admin/login", json={"name": "Zakir", "password": PW["Zakir"]}).status_code == 403
+
+
+def test_cookie_flags(client):
+    cookie = login(client, "Zakir").headers["set-cookie"].lower()
+    assert "httponly" in cookie and "samesite=strict" in cookie and "max-age=28800" in cookie
+
+
+def test_login_rate_limited(client):
+    for _ in range(6):
+        client.post("/api/admin/login", json={"name": "Zakir", "password": "wrong"}, headers=H)
+    assert client.post("/api/admin/login", json={"name": "Zakir", "password": PW["Zakir"]}, headers=H).status_code == 429
+
+
+def test_sessions_survive_restart(client, tmp_path):
+    login(client, "Zakir")
+    from app import main
+    with TestClient(main.app) as again:                              # new app start, same database
+        again.cookies.update(client.cookies)
+        assert again.get("/api/admin/me", headers=H).json() == "Zakir"
+
+
+def test_server_totals_decimal_and_partial(client):
+    login(client, "Zakir")
+    q = dict(QUOTE, shafts=2, months=3, extra=1000, tax=18,
+             rows=[dict(name="Vertical", qty=10, kg=14.2, rate=45), dict(name="Net", qty=5, kg=1, rate=None),
+                   dict(name="Pipe", qty=3, kg=0.1, rate=0.1)])
+    client.post("/api/admin/quotes", json=q, headers=H)
+    t = client.get("/api/admin/quotes", headers=H).json()[0]["totals"]
+    # pcs = (10+5+3)*2 = 36; kg = 20*14.2 + 10*1 + 6*0.1 = 294.6; rent/mo = 20*45 + 6*0.1 = 900.6
+    # total = (900.6*3 + 1000) * 1.18 = 4368.124 -> 4368.12
+    assert t == {"pcs": 36.0, "weight": 294.6, "monthly": 900.6, "total": 4368.12, "missing": 1, "partial": True}
+
+
+def test_catalogue_seeded_and_editable(client):
+    login(client, "Zakir")
+    items = client.get("/api/admin/catalogue", headers=H).json()
+    names = {i["name"]: i for i in items}
+    assert names["Cuplock Vertical 3 m"]["rate"] == 45 and names["Swivel Coupler"]["kg"] == 1.0
+    assert names["Safety Net"]["rate"] is None and "confirm" in names["MS Pipe 40 mm x 2.2 m"]["note"]
+    item = names["Steel Plank 2 m"]
+    assert client.post("/api/admin/catalogue", json=dict(id=item["id"], name=item["name"], unit="Pc", kg=18.5, rate=95, note=""), headers=H).json() == item["id"]
+    new_id = client.post("/api/admin/catalogue", json=dict(name="Toe Board", unit="Pc", kg=None, rate=None, note="new"), headers=H).json()
+    after = {i["name"]: i for i in client.get("/api/admin/catalogue", headers=H).json()}
+    assert after["Steel Plank 2 m"]["rate"] == 95 and after["Steel Plank 2 m"]["updated_by"] == "Zakir"
+    assert after["Toe Board"]["id"] == new_id
+    assert client.post("/api/admin/catalogue", json=dict(name="Toe Board"), headers=H).status_code == 409
+
+
+def test_saved_quote_keeps_its_rate_after_catalogue_change(client):
+    login(client, "Zakir")
+    client.post("/api/admin/quotes", json=dict(QUOTE, rows=[dict(name="Steel Plank 2 m", qty=4, kg=18.5, rate=90)]), headers=H)
+    plank = next(i for i in client.get("/api/admin/catalogue", headers=H).json() if i["name"] == "Steel Plank 2 m")
+    client.post("/api/admin/catalogue", json=dict(id=plank["id"], name=plank["name"], kg=18.5, rate=120), headers=H)
+    assert client.get("/api/admin/quotes", headers=H).json()[0]["data"]["rows"][0]["rate"] == 90
