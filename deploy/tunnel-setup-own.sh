@@ -31,10 +31,14 @@ if [ ! -f "$VHOME/.cloudflared/cert.pem" ]; then
 fi
 
 echo "== Create the tunnel '$TUNNEL'"
-if ! cf tunnel info "$TUNNEL" >/dev/null 2>&1; then
+# "tunnel info" fails while a tunnel has no running connection, so check the list instead.
+find_id() { cf tunnel list --output json | python3 -c "import json,sys; print(next((t['id'] for t in json.load(sys.stdin) if t['name']=='$TUNNEL'), ''))"; }
+TUNNEL_ID="$(find_id)"
+if [ -z "$TUNNEL_ID" ]; then
   cf tunnel create "$TUNNEL"
+  TUNNEL_ID="$(find_id)"
 fi
-TUNNEL_ID="$(cf tunnel list --output json | python3 -c "import json,sys; print(next(t['id'] for t in json.load(sys.stdin) if t['name']=='$TUNNEL'))")"
+[ -n "$TUNNEL_ID" ] || { echo "Could not find the tunnel '$TUNNEL' after creating it."; exit 1; }
 echo "   Tunnel ID: $TUNNEL_ID"
 
 echo "== DNS: $DOMAIN and www.$DOMAIN -> tunnel (replaces existing records)"
