@@ -70,7 +70,7 @@ ingress:
     service: http://127.0.0.1:$PORT
   - service: http_status:404
 EOF
-cloudflared tunnel ingress validate --config "$CONF_DIR/config.yml"
+cloudflared tunnel --config "$CONF_DIR/config.yml" ingress validate
 
 echo "== Service cloudflared-veltro"
 cat > /etc/systemd/system/cloudflared-veltro.service <<EOF
@@ -112,7 +112,7 @@ for line in lines:
     out.append(line)
 open(path, "w").write("\n".join(out) + "\n")
 PY
-  cloudflared tunnel ingress validate --config "$SHARED_CONF"
+  cloudflared tunnel --config "$SHARED_CONF" ingress validate
   systemctl restart cloudflared
   echo "   removed; the other tunnel was restarted"
 else

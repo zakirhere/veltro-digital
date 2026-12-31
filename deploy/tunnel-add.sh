@@ -32,7 +32,7 @@ lines[catch_all:catch_all] = [f"  - hostname: {host}", f"    service: http://127
 open(path, "w").write("\n".join(lines) + "\n")
 print("   added")
 EOF
-cloudflared tunnel ingress validate --config "$CONF"
+cloudflared tunnel --config "$CONF" ingress validate
 
 echo "== DNS record (add it in the Cloudflare dashboard)"
 # Not done with "cloudflared tunnel route dns": that uses the login made for another domain and can
@@ -50,4 +50,4 @@ echo "== Restart the tunnel"
 systemctl restart cloudflared
 sleep 3
 systemctl is-active cloudflared && echo "   Done. Open https://$HOST/ (DNS can take a few minutes)."
-cloudflared tunnel ingress rule "https://$HOST" --config "$CONF" | tail -2
+cloudflared tunnel --config "$CONF" ingress rule "https://$HOST" | tail -2
