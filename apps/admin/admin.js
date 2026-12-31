@@ -76,6 +76,10 @@ function update () {
 }
 
 function show (section) {
+  for (const [key, view] of Object.entries({new: 'editor', past: 'library', cat: 'catalogue'})) {
+    if (section === view) $(key).setAttribute('aria-current', 'page')
+    else $(key).removeAttribute('aria-current')
+  }
   for (const id of ['editor', 'library', 'catalogue']) $(id).hidden = id !== section
 }
 
@@ -180,6 +184,23 @@ function historyList () {
     b.textContent = '#' + r.id + ' · ' + r.data.project + ' · ' + r.author + ' · ' + r.created + ' UTC · ' +
       fmt(t.weight) + ' kg · ₹' + fmt(t.total) + (t.missing ? ' (partial)' : '')
     if (!b.textContent.toLowerCase().includes(term)) continue
+    const cell = (cls, text) => {
+      const el = document.createElement('span')
+      el.className = cls
+      el.textContent = text
+      return el
+    }
+    const project = cell('project', r.data.project)
+    const date = new Date(r.created.replace(' ', 'T') + 'Z')
+    const stamp = isNaN(date) ? r.created + ' UTC' : date.toLocaleString('en-IN', {
+      dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata'
+    }) + ' IST'
+    project.append(cell('meta', r.author + ' · ' + stamp))
+    const weight = cell('weight', fmt(t.weight) + ' kg')
+    weight.append(cell('meta', fmt(t.pcs) + ' pieces'))
+    const amount = cell('amount', '₹' + fmt(t.total))
+    amount.append(cell(t.missing ? 'partial' : 'complete', t.missing ? 'Partial total' : 'Total'))
+    b.replaceChildren(cell('ref', '#' + r.id), project, weight, amount)
     b.className = 'alt'
     b.onclick = () => openQuote(r.data, r.id)
     const line = document.createElement('div')
@@ -188,7 +209,11 @@ function historyList () {
     action.type = 'button'
     action.textContent = restoring ? 'Restore' : 'Delete'
     action.setAttribute('aria-label', action.textContent + ' quote #' + r.id)
-    if (!restoring) action.className = 'delete'
+    action.title = action.getAttribute('aria-label')
+    action.className = restoring ? 'action' : 'action delete'
+    action.innerHTML = restoring
+      ? '<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 9M12 7v5l3 2"/></svg>'
+      : '<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/></svg>'
     action.onclick = run(async () => {
       if (!restoring && !confirm('Delete quote #' + r.id + ' · ' + r.data.project +
         ' for everyone? You can restore it from Deleted quotes.')) return
