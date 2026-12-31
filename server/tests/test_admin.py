@@ -32,7 +32,8 @@ def login(c, name):
 def test_pages(client):
     assert "Veltro" in client.get("/").text
     page = client.get("/admin/").text
-    assert "Quote workspace" in page and '<script src="admin.js?v=quotes2">' in page and "<script>" not in page
+    assert "Quote workspace" in page and '<script src="admin.js?v=appearance1">' in page and "<script>" not in page
+    assert 'id="appearance"' in page and 'value="system"' in page
     assert client.get("/admin/admin.js").status_code == 200
     assert client.get("/admin", follow_redirects=False).headers["location"] == "/admin/"
     # The old Node server and test are not served any more.
