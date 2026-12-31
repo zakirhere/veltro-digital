@@ -121,3 +121,25 @@ def test_saved_quote_keeps_its_rate_after_catalogue_change(client):
     plank = next(i for i in client.get("/api/admin/catalogue", headers=H).json() if i["name"] == "Steel Plank 2 m")
     client.post("/api/admin/catalogue", json=dict(id=plank["id"], name=plank["name"], kg=18.5, rate=120), headers=H)
     assert client.get("/api/admin/quotes", headers=H).json()[0]["data"]["rows"][0]["rate"] == 90
+
+
+def test_delete_and_restore_single_revision(client):
+    path = "/api/admin/quotes"
+    assert client.post(path + "/1/delete", headers=H).status_code == 401
+    login(client, "Zakir")
+    for _ in range(2):
+        assert client.post(path, headers=H, json=QUOTE).status_code == 201
+    original = client.get(path, headers=H).json()
+    target = path + "/" + str(original[0]["id"])
+    assert client.post(target + "/delete").status_code == 403
+    assert client.post(target + "/delete", headers=H).status_code == 200
+    assert client.post(target + "/delete", headers=H).status_code == 404
+    client.post("/api/admin/logout", headers=H)
+    assert client.get(path + "?deleted=true", headers=H).status_code == 401
+    assert client.post(target + "/restore", headers=H).status_code == 401
+    login(client, "Ayaz")
+    assert client.get(path, headers=H).json() == original[1:]
+    assert client.get(path + "?deleted=true", headers=H).json() == original[:1]
+    assert client.post(target + "/restore", headers=H).status_code == 200
+    assert client.get(path, headers=H).json() == original
+    assert client.get(path + "?deleted=true", headers=H).json() == []
