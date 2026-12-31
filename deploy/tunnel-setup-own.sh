@@ -38,8 +38,19 @@ TUNNEL_ID="$(cf tunnel list --output json | python3 -c "import json,sys; print(n
 echo "   Tunnel ID: $TUNNEL_ID"
 
 echo "== DNS: $DOMAIN and www.$DOMAIN -> tunnel (replaces existing records)"
-cf tunnel route dns --overwrite-dns "$TUNNEL" "$DOMAIN"
-cf tunnel route dns --overwrite-dns "$TUNNEL" "www.$DOMAIN"
+# Use the tunnel ID, not the name, and retry: a brand-new tunnel is sometimes "not found" for a few seconds.
+route() {
+  for i in 1 2 3 4 5 6; do
+    if cf tunnel route dns --overwrite-dns "$TUNNEL_ID" "$1"; then return 0; fi
+    echo "   retry $i/6 in 10 seconds..."
+    sleep 10
+  done
+  echo "   Could not add the DNS record for $1. Add it by hand in Cloudflare (DNS -> Records):"
+  echo "   CNAME  $1  ->  $TUNNEL_ID.cfargotunnel.com  (Proxied). Then run this script again."
+  return 1
+}
+route "$DOMAIN"
+route "www.$DOMAIN"
 
 echo "== Config"
 mkdir -p "$CONF_DIR"
