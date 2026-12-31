@@ -1,0 +1,33 @@
+# systemd service for Veltro. Installed by deploy/install.sh to /etc/systemd/system/.
+[Unit]
+Description=Veltro (website and API)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=veltro
+Group=veltro
+WorkingDirectory=/opt/veltro/server
+EnvironmentFile=/etc/veltro.env
+# Listens on localhost only. Public traffic arrives through Cloudflare Tunnel (or Caddy).
+ExecStart=/opt/veltro/server/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8200 --proxy-headers --forwarded-allow-ips 127.0.0.1
+Restart=on-failure
+RestartSec=3
+
+# Keep this app away from everything else on the machine (for example the trading bot).
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/veltro
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+ProtectProc=invisible
+MemoryMax=512M
+TasksMax=64
+# No access to the Tailscale network, where the trading bot listens.
+IPAddressDeny=100.64.0.0/10 fd7a:115c:a1e0::/48
+
+[Install]
+WantedBy=multi-user.target

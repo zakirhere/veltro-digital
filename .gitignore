@@ -1,0 +1,21 @@
+# Python
+server/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Runtime data: database, voice recordings, secrets
+server/data/
+*.db
+*.db-wal
+*.db-shm
+.env
+deploy/*.env
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# Per-person deploy settings
+deploy/push.env

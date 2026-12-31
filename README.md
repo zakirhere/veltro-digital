@@ -1,9 +1,41 @@
 # Veltro Digital
 
-The customer website lives in apps/website. Run locally with Python 3.
+Website for Veltro Solutions (scaffolding rentals, Mumbai and Thane) and its backend.
+Live at https://veltrorentals.com.
+
+```
+apps/website/   The public website: static HTML and JS, no build step.
+server/         FastAPI backend. Serves apps/website and the API under /api/.
+deploy/         VPS setup: systemd service, install and deploy scripts, tunnel helper.
+```
+
+## Run it on your computer
+
+Website only:
 
     python3 -m http.server 8080 --bind 127.0.0.1 --directory apps/website
 
-Open http://127.0.0.1:8080. No build step or dependencies. Deploy only apps/website.
+Website and backend:
 
-The enquiry form creates a local draft. Before launch, confirm the business name, coverage, product list and public contact destination, then connect and test delivery. No enquiries are stored on a server. Artwork is illustrative only.
+    cd server
+    python3 -m venv .venv
+    .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
+    .venv/bin/uvicorn app.main:app --reload --port 8000
+
+Open http://127.0.0.1:8000 and http://127.0.0.1:8000/api/health.
+
+## Add an API route
+
+Add it in `server/app/main.py` (or a new module in `server/app/`) under `/api/`, and add a test in `server/tests/`. Pages may not use inline `<script>` blocks or files from other sites: the Content-Security-Policy blocks them.
+
+## Tests
+
+    cd server && .venv/bin/pytest -q
+
+## Deploy
+
+Merging into `main` deploys automatically (GitHub Actions → Deploy). The VPS runs the app as user `veltro` on `127.0.0.1:8200`; Cloudflare Tunnel connects `veltrorentals.com` to it. Details and first-time setup: [deploy/README.md](deploy/README.md).
+
+## Before launch
+
+The enquiry form creates a local draft only. Confirm the business name, coverage, product list and public contact destination, then connect and test delivery. No enquiries are stored on a server yet. Artwork is illustrative only.

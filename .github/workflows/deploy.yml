@@ -1,0 +1,64 @@
+# Tests on every pull request. Tests + automatic deploy on every merge to main.
+# Setup: deploy/ci-deploy-setup.sh on the VPS (once), then the two secrets it prints.
+name: Deploy
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  VPS_HOST: 93.127.134.223
+  VPS_PORT: "10046"
+  SITE: https://veltrorentals.com
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python packages
+        run: pip install -r server/requirements.txt -r server/requirements-dev.txt
+      - name: API tests
+        run: cd server && pytest -q
+
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy to the VPS
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$DEPLOY_SSH_KEY" ]; then
+            echo "::error::Secret DEPLOY_SSH_KEY is missing. Run deploy/ci-deploy-setup.sh on the VPS and add the secrets."
+            exit 1
+          fi
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key -p "$VPS_PORT" -o StrictHostKeyChecking=yes -o ConnectTimeout=20 \
+            "deployer-veltro@$VPS_HOST" "$GITHUB_SHA"
+      - name: Check the public site
+        run: |
+          for i in $(seq 1 12); do
+            served=$(curl -s "$SITE/" | sha256sum | awk '{print $1}')
+            [ "$served" = "$(sha256sum apps/website/index.html | awk '{print $1}')" ] && { echo "Live: $SITE serves commit ${GITHUB_SHA::7}"; exit 0; }
+            sleep 5
+          done
+          echo "::error::$SITE does not serve the new apps/website/index.html after 60 seconds."
+          exit 1
