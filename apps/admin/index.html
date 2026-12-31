@@ -1,32 +1,79 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Veltro | Rental quotes</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f2f5f7;color:#142c41;font:15px/1.5 system-ui}
-header,.stats{background:#10283d;color:white;padding:18px 5%;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
-header b{letter-spacing:3px;font-size:21px;margin-right:auto}b i{color:#ff7635}
-main{max-width:1120px;margin:auto;padding:22px 3%}form,article{background:white;border:1px solid #dae3eb;padding:22px;border-radius:12px;margin:16px auto}
-#login{max-width:380px;margin:10vh auto}input,select,textarea,button{font:inherit;border:1px solid #cad6df;border-radius:6px;padding:10px;width:100%;background:white;color:inherit}
-label,th,small{font-size:13px;color:#486075;font-weight:600}input,select,textarea{margin:4px 0 10px}
-button{background:#ff843f;color:#11283b;width:auto;font-weight:650;cursor:pointer;border:0;margin:4px 2px}
-button:hover{filter:brightness(.92)}.alt{background:#e4edf4}h1,h2{letter-spacing:-.04em;margin:0 0 12px}h2{font-size:20px}
-.fields,.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}
-.stats{border-radius:10px;padding:20px}.stats b{display:block;font-size:23px}.stats span{color:#cddbe7;font-size:13px}
-table{width:100%;border-collapse:collapse;min-width:760px}td,th{padding:7px;text-align:left;border-bottom:1px solid #e5ebef}td input{margin:0;padding:7px}td:first-child{width:26%}td:nth-child(n+2):nth-child(-n+4){width:14%}
-#msg,#warning{color:#913d0c;font-weight:600}#msg{position:sticky;top:0;background:#fff1dd;padding:8px;z-index:1}#msg:empty{display:none}
-#history>div{display:flex;align-items:stretch;gap:6px;margin:8px 0}
-#history button{width:auto;margin:0;padding:12px}
-#history .alt{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere}
-#history .delete{background:#fff1ef;color:#a21c14;border:1px solid #f3c6be}
-.scroll{overflow:auto}.pick{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.pick select{width:auto;min-width:260px;margin:0}#items td{padding:4px}#items input{margin:0;padding:6px}#items td:first-child{width:28%}
-@media(max-width:600px){article,form{padding:13px}header{gap:6px}.stats b{font-size:18px}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#f3f6fa;color:#132e45;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{background:#10293f;color:white;display:flex;gap:18px;align-items:center;padding:16px max(4%,(100% - 1160px)/2)}
+header b{margin-right:auto;letter-spacing:2px;font-size:21px;display:flex;align-items:center;gap:9px}
+header svg{color:#ff9048}#user{font-size:14px;color:#d3e1ed}
+main{width:min(92%,1160px);margin:24px auto 72px}
+button,input,select,textarea{font:inherit;color:inherit;border:1px solid #d4dfe9;border-radius:9px;background:white;padding:10px 12px}
+input,select,textarea{display:block;width:100%;margin-top:6px;min-width:0;font-weight:400}
+textarea{resize:vertical}label,th{font-size:13px;color:#40586e;font-weight:600}
+button{cursor:pointer;display:inline-flex;gap:8px;justify-content:center;align-items:center;background:#ff883e;border-color:transparent;font-weight:650;font-size:14px;min-height:42px}
+button:hover{filter:brightness(.96)}button:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:3px solid #3092da;outline-offset:2px}
+.alt{background:white;border-color:#d4dfe9}
+#out{color:white;background:#203f59;border-color:#456076;min-height:34px;padding:6px 12px}
+nav,.pick{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+nav{margin-bottom:22px;border-bottom:1px solid #dae3ec;gap:18px}
+nav button.alt,nav button{color:#536a7d;background:none;border:0;border-radius:0;border-bottom:3px solid transparent;padding:12px 6px}
+nav button[aria-current]{border-color:#f67c32;color:#10293f}
+nav button:hover{background:#e7eef5}
+form,article{background:white;border:1px solid #dee6ee;border-radius:18px;padding:clamp(16px,3vw,34px);box-shadow:0 5px 18px #17395106}
+#login{max-width:410px;margin:11vh auto;border-top:4px solid #ff883e}
+#login label{display:block;margin:18px 0}#login button{width:100%}
+h1,h2{letter-spacing:-.035em;line-height:1.2;margin:0 0 20px;font-size:clamp(23px,3vw,30px)}
+#editor h2{font-size:21px;margin:26px 0 6px}
+small,.meta{color:#546b7e;font-size:13px;font-weight:400}
+#msg:not(:empty),#warning:not(:empty){padding:12px 16px;border-radius:9px;background:#fff2db;color:#854100;margin:12px 0}
+.fields,.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:18px 0}
+.stats{background:#102e46;color:white;border-radius:13px;padding:21px}
+.stats span{font-size:13px;color:#c7d9e6}.stats b{display:block;font-size:clamp(18px,2vw,25px);overflow-wrap:anywhere}
+.stats div:last-child b{color:#ffa866}
+.pick select{flex:1;min-width:min(260px,100%);margin:0}
+.scroll{overflow:auto;margin:18px 0;border:1px solid #dce5ed;border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{padding:10px;text-align:left;white-space:nowrap}
+th{background:#f2f6fa}td{border-top:1px solid #e6edf3}
+td input{padding:8px;min-width:78px;margin:0}td:first-child input{min-width:180px}
+#items td:nth-child(5) input{min-width:160px}#items td:nth-child(6){white-space:normal;font-size:12px;color:#566f83}
+#historyTitle{margin:0 auto 0 0}
+.find{display:flex;align-items:center;gap:10px;margin:22px 0 12px;padding:0 14px;border:1px solid #d4dfe9;border-radius:10px;background:#f8fafc}
+.find:focus-within{border-color:#3092da}
+#search{border:none;background:none;padding:13px 0;margin:0;outline:none;font-size:15px}
+#history>div{display:flex;align-items:center;gap:12px;border-bottom:1px solid #e3ebf1;padding:8px 0}
+#history>div:last-child{border:none}
+#history .alt{flex:1;min-width:0;display:grid;grid-template-columns:64px minmax(0,1fr) 130px 145px;text-align:left;padding:14px 10px;border:none;gap:12px;font-size:16px}
+#history span{overflow-wrap:anywhere}
+.ref{background:#ebf1f7;color:#375977;border-radius:8px;padding:8px 4px;text-align:center;font-size:14px}
+.meta{display:block;margin-top:3px}
+.amount{text-align:right}
+.partial,.complete{display:block;width:fit-content;margin:5px 0 0 auto;font-size:12px;padding:2px 9px;border-radius:20px;color:#915008;background:#fff1d6}
+.complete{background:#e1f6ee;color:#16654c}
+.action{background:#ecf7f3;color:#137057;width:44px;height:44px;flex:none}
+.delete{color:#b33132;background:#fff1f0}.action:hover{border-color:currentColor}
+@media(max-width:760px){
+.fields,.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.stats{padding:15px}
+#history .alt{grid-template-columns:1fr 1fr;padding:10px 0;font-size:14px;gap:8px}
+.ref{justify-self:start;padding:3px 8px}.project{grid-column:1/-1}
+#history>div{position:relative;display:block}
+.action{position:absolute;right:0;top:8px}
+nav{gap:0;justify-content:space-between}nav button{font-size:13px;flex-direction:column;gap:4px}
+header{gap:10px}header b{font-size:16px}#user{font-size:12px}
+input,textarea,select,#search{font-size:16px}#trash{font-size:12px;padding:7px}
+#save{width:100%;margin-bottom:8px}
+}
 </style>
-<header><b><i>V</i>ELTRO</b><span id="user">Partner access</span><button id="out" class="alt" hidden>Sign out</button></header>
+<header><b><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h5l5 10 5-10h5L12 22Z"/></svg>VELTRO</b><span id="user">Partner access</span><button id="out" class="alt" hidden>Sign out</button></header>
 <main><div id="msg" role="status"></div>
 <form id="login"><h1>Quote workspace</h1><label>Name<input required id="who" autocomplete="username" maxlength="60" placeholder="Zakir"></label>
 <label>Password<input required type="password" id="pw" autocomplete="current-password"></label><button>Sign in →</button></form>
 <div id="app" hidden>
-<button id="new">New quote</button><button class="alt" id="past">Saved quotes</button><button class="alt" id="cat">Catalogue</button>
-<article hidden id="library"><div class="pick"><h2 id="historyTitle">Saved quotes</h2><button type="button" class="alt" id="trash">Deleted quotes</button></div><input id="search" placeholder="Search project, author or quote number"><div id="history"></div></article>
+<nav aria-label="Workspace"><button id="new"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>New quote</button><button class="alt" id="past"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h16v18H4zM8 8h8M8 12h8M8 16h4"/></svg>Saved quotes</button><button class="alt" id="cat"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Catalogue</button></nav>
+<article hidden id="library"><div class="pick"><h2 id="historyTitle">Saved quotes</h2><button type="button" class="alt" id="trash">Deleted quotes</button></div><div class="find"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M16 16l6 6"/></svg><input id="search" aria-label="Search quotes" placeholder="Project, author or quote #"></div><div id="history"></div></article>
 <article hidden id="catalogue"><h2>Material catalogue</h2>
 <small>Reference rates from Lotus Trading Co. quotation 26-27/16 (5 May 2026), subject to vendor reconfirmation. Changes apply to new rows only: saved quotes keep their own rates.</small>
 <div class="scroll"><table><thead><tr><th>Material</th><th>Unit</th><th>kg / piece</th><th>&#8377; / pc / mo</th><th>Note</th><th>Updated</th><th></th></tr></thead><tbody id="items"></tbody></table></div>
@@ -43,4 +90,4 @@ table{width:100%;border-collapse:collapse;min-width:760px}td,th{padding:7px;text
 <p><label>Notes and rate sources<textarea id="notes" maxlength="2000" rows="3"></textarea></label></p>
 <button id="save">Save new quote</button> <small>Every save keeps a separate copy.</small>
 </form></div></main>
-<script src="admin.js"></script></html>
+<script src="admin.js?v=quotes2"></script></html>
