@@ -2,6 +2,26 @@
 // Kept out of index.html because the site's Content-Security-Policy blocks inline scripts.
 'use strict'
 const $ = id => document.getElementById(id)
+
+const appearance = $('appearance')
+const preferenceKey = 'veltro.admin.appearance'
+function applyPreference (value) {
+  appearance.value = ['light', 'dark'].includes(value) ? value : 'system'
+  $('night').media = appearance.value === 'system' ? '(prefers-color-scheme: dark)'
+    : appearance.value === 'dark' ? 'all' : 'not all'
+  document.documentElement.style.colorScheme = appearance.value === 'system' ? 'light dark' : appearance.value
+}
+if (appearance) {
+  try { applyPreference(localStorage.getItem(preferenceKey)) } catch { applyPreference('system') }
+  appearance.onchange = () => {
+    applyPreference(appearance.value)
+    try { localStorage.setItem(preferenceKey, appearance.value) } catch { /* Session only */ }
+  }
+  window.addEventListener('storage', e => {
+    if (e.key === preferenceKey || e.key === null) applyPreference(e.newValue)
+  })
+}
+
 const fields = {width: 'Width (m)', depth: 'Depth (m)', height: 'Height (m)', floors: 'Floors', shafts: 'Identical shafts',
   months: 'Months', extra: 'One-time fees ₹', tax: 'Tax %'}
 const sample = [['Base jack', 4, 3.5, 20], ['Vertical 3 m', 136, 14.2, 45], ['Ledger 1.2 m', 400, 4.4, null],
