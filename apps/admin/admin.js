@@ -159,6 +159,19 @@ $('editor').onsubmit = run(async () => {
 })
 
 // ---------- Saved quotes ----------
+let inTrash = false
+async function loadHistory (deleted) {
+  saved = await api(deleted ? 'quotes?deleted=true' : 'quotes')
+  inTrash = deleted
+  $('historyTitle').textContent = deleted ? 'Deleted quotes' : 'Saved quotes'
+  $('trash').textContent = deleted ? 'Back to saved quotes' : 'Deleted quotes'
+  $('search').value = ''
+  $('msg').textContent = ''
+  dirty = false
+  show('library')
+  historyList()
+}
+$('trash').onclick = run(() => loadHistory(!inTrash))
 function historyList () {
   $('history').replaceChildren()
   const term = $('search').value.toLowerCase()
@@ -169,15 +182,34 @@ function historyList () {
     if (!b.textContent.toLowerCase().includes(term)) continue
     b.className = 'alt'
     b.onclick = () => openQuote(r.data, r.id)
-    $('history').append(b)
+    const line = document.createElement('div')
+    const action = document.createElement('button')
+    const restoring = inTrash
+    action.type = 'button'
+    action.textContent = restoring ? 'Restore' : 'Delete'
+    action.setAttribute('aria-label', action.textContent + ' quote #' + r.id)
+    if (!restoring) action.className = 'delete'
+    action.onclick = run(async () => {
+      if (!restoring && !confirm('Delete quote #' + r.id + ' · ' + r.data.project +
+        ' for everyone? You can restore it from Deleted quotes.')) return
+      action.disabled = true
+      try {
+        await api('quotes/' + r.id + (restoring ? '/restore' : '/delete'), {})
+        if (!line.isConnected) return
+        saved = saved.filter(item => item.id !== r.id)
+        historyList()
+        $('msg').textContent = 'Quote #' + r.id + (restoring ? ' restored.' : ' moved to Deleted quotes.')
+      } finally { action.disabled = false }
+    })
+    line.append(b, action)
+    $('history').append(line)
   }
   if (!$('history').children.length) $('history').textContent = 'No matching quotes.'
 }
 $('search').oninput = historyList
 $('past').onclick = run(async () => {
   if (!leaveOk()) return
-  saved = await api('quotes'); dirty = false
-  $('msg').textContent = ''; show('library'); historyList()
+  await loadHistory(false)
 })
 
 // ---------- Catalogue screen ----------
