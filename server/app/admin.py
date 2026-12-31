@@ -6,7 +6,7 @@ USER_MOHSIN_PASSWORD for a new person; every quote records who saved it.
 
 Kept from the Node version: scrypt password hashing with constant-time comparison, 8-hour sessions
 in an HttpOnly SameSite=Strict cookie, login rate limit, the X-Veltro: 1 header on every request,
-server-side validation, quotes stored as JSON with author, id and UTC time, never edited or deleted.
+server-side validation, quotes stored as JSON with author, id and UTC time, immutable with reversible deletion.
 Added: sessions stored in SQLite (survive restarts), editable material catalogue, server-side totals
 with decimal arithmetic.
 """
@@ -64,6 +64,11 @@ CREATE TABLE IF NOT EXISTS quotes (
   author TEXT NOT NULL,
   created TEXT NOT NULL,
   data TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS deleted_quotes (
+  quote_id INTEGER PRIMARY KEY REFERENCES quotes(id),
+  deleted_by TEXT NOT NULL,
+  deleted_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS sessions (
   token_hash TEXT PRIMARY KEY,
@@ -263,12 +268,31 @@ def totals(q: dict) -> dict:
 
 
 @router.get("/quotes")
-def list_quotes(user: str = Depends(current_user)):
+def list_quotes(deleted: bool = False, user: str = Depends(current_user)):
     out = []
-    for r in _q("SELECT id, author, created, data FROM quotes ORDER BY id DESC"):
+    for r in _q("SELECT id, author, created, data FROM quotes WHERE (id IN (SELECT quote_id FROM deleted_quotes)) = ? ORDER BY id DESC", (int(deleted),)):
         data = json.loads(r["data"])
         out.append({"id": r["id"], "author": r["author"], "created": r["created"], "data": data, "totals": totals(data)})
     return out
+
+
+@router.post("/quotes/{quote_id}/delete")
+def trash_quote(quote_id: int, user: str = Depends(current_user)):
+    with _lock, _conn:
+        cur = _conn.execute(
+            "INSERT OR IGNORE INTO deleted_quotes (quote_id, deleted_by, deleted_at) "
+            "SELECT id, ?, ? FROM quotes WHERE id = ?", (user, now_utc(), quote_id))
+        if not cur.rowcount:
+            raise HTTPException(404, "Quote unavailable or already deleted. Refresh saved quotes.")
+    return True
+
+
+@router.post("/quotes/{quote_id}/restore")
+def restore_quote(quote_id: int, user: str = Depends(current_user)):
+    with _lock, _conn:
+        if not _conn.execute("DELETE FROM deleted_quotes WHERE quote_id = ?", (quote_id,)).rowcount:
+            raise HTTPException(404, "Quote unavailable or already restored. Refresh saved quotes.")
+    return True
 
 
 @router.post("/quotes", status_code=201)
