@@ -32,7 +32,7 @@ def login(c, name):
 def test_pages(client):
     assert "Veltro" in client.get("/").text
     page = client.get("/admin/").text
-    assert "Quote workspace" in page and '<script src="admin.js?v=quotation1">' in page and "<script>" not in page
+    assert "Quote workspace" in page and '<script src="admin.js?v=quotation2">' in page and "<script>" not in page
     assert 'id="simulate"' not in page and client.get("/admin/roi.js").status_code == 200
     assert 'id="account"' in page
     assert all(f'data-mode="{mode}"' in page for mode in ("system", "light", "dark"))
@@ -165,3 +165,24 @@ def test_quote_pdf(client, tmp_path):
         assert client.get(url + "/pdf").status_code == 403
         client.post(url + "/delete", headers=H)
         assert client.get(url + "/pdf", headers=H).status_code == 404
+
+
+def test_export_failure_is_json(client, monkeypatch):
+    from app import main, quotation
+    login(client, "Zakir")
+    path = "/api/admin/quotes"
+    q = dict(QUOTE, months=1, rows=[dict(name="Material", qty=60, kg=58, rate=500)])
+    key = client.post(path, headers=H, json=q).json()
+    url = f"{path}/{key}/pdf"
+    assert client.get(url, headers=H).content.startswith(b"%PDF-")
+    main.check_pdf.cache_clear()
+    with monkeypatch.context() as patch:
+        def unavailable(*args):
+            raise PermissionError("private path")
+        patch.setattr(quotation, "render", unavailable)
+        r = client.get(url, headers=H)
+        assert r.status_code == 503 and "Your quote is saved" in r.json()["detail"]
+        assert "private path" not in r.text
+        assert client.get("/api/health").status_code == 503
+    assert client.get("/api/health").status_code == 200
+    assert client.get(url, headers=H).status_code == 200
