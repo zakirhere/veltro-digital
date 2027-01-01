@@ -8,6 +8,7 @@ The security settings below follow Ticket Saathi: body size limit, no caching of
 responses, revalidation of pages, Content-Security-Policy.
 """
 import logging
+from functools import lru_cache
 import os
 import time
 from collections import defaultdict, deque
@@ -77,8 +78,26 @@ def rate_limit(name: str, request: Request, limit: int, per_seconds: int, global
 
 # ---------- API ----------
 
+@lru_cache(maxsize=1)
+def check_pdf():
+    """Exercise the installed renderer and fonts once per service process."""
+    from .quotation import render
+    from .admin import totals
+    example = dict(project="Export check", width=1.5, depth=1.5, height=100, floors=30,
+                   shafts=1, months=1, extra=0, tax=0,
+                   rows=[dict(name="Test material", qty=60, kg=58, rate=500)])
+    pdf, _ = render({"id": 1, "created": "2027-01-01 00:00:00"}, example, totals(example))
+    if not pdf.startswith(b"%PDF-") or not pdf.rstrip().endswith(b"%%EOF"):
+        raise RuntimeError("Invalid PDF output")
+
+
 @app.get("/api/health")
 def health():
+    try:
+        check_pdf()
+    except Exception as exc:
+        log.exception("PDF readiness check failed")
+        raise HTTPException(503, "PDF service unavailable") from exc
     return {"ok": True}
 
 
