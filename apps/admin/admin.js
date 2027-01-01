@@ -108,11 +108,11 @@ function update () {
 }
 
 function show (section) {
-  for (const [key, view] of Object.entries({new: 'editor', past: 'library', cat: 'catalogue'})) {
+  for (const [key, view] of Object.entries({new: 'editor', past: 'library', cat: 'catalogue', simulate: 'roi'})) {
     if (section === view) $(key).setAttribute('aria-current', 'page')
     else $(key).removeAttribute('aria-current')
   }
-  for (const id of ['editor', 'library', 'catalogue']) $(id).hidden = id !== section
+  for (const id of ['editor', 'library', 'catalogue', 'roi']) $(id).hidden = id !== section
 }
 
 function openQuote (q, id) {
@@ -317,4 +317,11 @@ for (const table of document.querySelectorAll('table')) {
     }
   })
   observer.observe(table.tBodies[0], {childList: true})
+}
+
+$('simulate').onclick = () => {
+  if (!leaveOk()) return
+  dirty = false
+  $('msg').textContent = ''
+  show('roi')
 }

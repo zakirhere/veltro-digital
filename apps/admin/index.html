@@ -188,8 +188,38 @@ td:last-child{grid-column:3;text-align:right}
   .delete{background:#492630;color:#ffa8ac}
   :focus-visible{outline-color:#77c8ff}
 </style>
-<header><b><svg width="31" height="28" viewBox="0 0 31 28" fill="#ff8c43" aria-hidden="true"><path d="M0 2h8l8 15 8-15h7L16 28zM11 2h10l-5 9z"/></svg>VELTRO</b>
-<nav hidden id="workspace" aria-label="Workspace"><button id="new"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>New quote</button><button class="alt" id="past"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h16v18H4zM8 8h8M8 12h8M8 16h4"/></svg>Saved quotes</button><button class="alt" id="cat"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Catalogue</button></nav>
+<style>
+#mobileROI{display:none}
+@media(max-width:900px){
+#mobileROI{display:block;position:sticky;top:0;background:#102d45;color:white;text-align:center;padding:10px;border-radius:10px;margin-bottom:10px;z-index:2;font-size:14px}
+#workspace button{min-width:42px}
+}
+#roi h1{margin:0}#roi h2{font-size:18px;margin:0 0 14px}
+.intro{color:var(--muted);margin:8px 0 22px;font-size:14px}
+.forecast{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(335px,1fr);gap:22px;align-items:start}
+.assumptions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+#roi small{display:block;margin-top:12px}
+.util{display:block;margin-top:20px}
+#roi input:invalid{border-color:#df6558}#utilText{float:right;font-weight:bold}
+#utilisation{padding:0;accent-color:#f47d32;cursor:pointer}
+.results{display:grid;gap:16px;position:sticky;top:12px}
+.results{position:static}
+#roiSummary{position:sticky;top:12px;z-index:1}
+#roiSummary strong{font-size:42px;line-height:1.15;letter-spacing:-1.5px;color:#ffae70}
+#roiSummary .met{color:#8debc7}
+#roiSummary p{margin:8px 0 14px;font-size:14px;color:#dae5f1}
+#roi .line{display:flex;justify-content:space-between;gap:8px;padding:5px 0;font-size:13px}
+.line b{text-align:right;overflow-wrap:anywhere}
+#breakdown .subtotal{border-top:1px solid var(--line);margin-top:6px;padding-top:9px;font-weight:700}
+#roi .pick input{flex:1;min-width:130px;margin:0}
+#cases>div{display:flex;gap:8px;margin-top:10px}
+#cases button:first-child{flex:1;overflow-wrap:anywhere;text-align:left;justify-content:start}
+#caseStatus{font-size:13px;color:var(--muted);margin-top:8px}
+@media(max-width:1100px){.assumptions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){header nav{gap:4px}.forecast{display:flex;flex-direction:column}.results,.forecast .sheet{width:100%;position:static}.results{display:contents}#roiSummary{order:-1;width:100%}#breakdown{width:100%}}
+@media(max-width:490px){header nav button,header nav button.alt{font-size:11px;padding-inline:2px}#roi .heading h1{font-size:22px}#resetROI{font-size:12px;padding:8px}.assumptions{gap:12px}.assumptions label{display:flex;flex-direction:column;justify-content:end}}
+</style><header><b><svg width="31" height="28" viewBox="0 0 31 28" fill="#ff8c43" aria-hidden="true"><path d="M0 2h8l8 15 8-15h7L16 28zM11 2h10l-5 9z"/></svg>VELTRO</b>
+<nav hidden id="workspace" aria-label="Workspace"><button id="new"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>New quote</button><button class="alt" id="past"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h16v18H4zM8 8h8M8 12h8M8 16h4"/></svg>Saved quotes</button><button class="alt" id="cat"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Catalogue</button><button class="alt" id="simulate"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M6 15l5-6 4 3 6-8m-6 0h6v6"/></svg>ROI</button></nav>
 <details id="account"><summary aria-label="Account and appearance"><span class="avatar" id="avatar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7"><path d="M3 7h5m5 0h8M3 17h9m5 0h4"/><circle cx="10" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></span><span id="user">Settings</span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></summary>
 <div class="menu"><strong>Appearance</strong><div id="themes" role="group" aria-label="Appearance"><button type="button" data-mode="system"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 4h18v13H3zM12 17v4M8 21h8"/></svg>System</button><button type="button" data-mode="light"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v2M12 21v2M1 12h2M21 12h2M4 4l2 2M18 18l2 2M4 20l2-2M18 6l2-2"/></svg>Light</button><button type="button" data-mode="dark"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"/></svg>Dark</button></div>
 <button id="out" hidden>Sign out</button></div></details></header>
@@ -198,6 +228,19 @@ td:last-child{grid-column:3;text-align:right}
 <label>Password<input required type="password" id="pw" autocomplete="current-password"></label><button>Sign in →</button></div></form>
 <div id="app" hidden>
 
+<div hidden id="roi">
+<div class="heading"><h1>ROI simulator</h1><button class="alt" id="resetROI">Reset example</button></div>
+<p class="intro">Annual rental forecast · All figures in ₹, excluding recoverable GST. Edit the example assumptions to match your quotes.</p>
+<div id="mobileROI"></div><div class="forecast"><div class="sheet">
+<section><h2>Investment &amp; rental income</h2><div id="capitalInputs" class="assumptions"></div>
+<label class="util">Average utilisation <output id="utilText" for="utilisation"></output><input type="range" id="utilisation" min="0" max="100" step="0.1" value="75"></label>
+<small>Share of available inventory earning rent across the year. Use weighted average prices for a mixed fleet.</small></section>
+<section><h2>Monthly expenses</h2><div class="assumptions" id="costInputs"></div><small>Use average monthly costs after any customer reimbursements.</small></section>
+<section><h2>Annual costs &amp; taxes</h2><div class="assumptions" id="taxInputs"></div><small>Allow for wear and replacement once. The reserve comes out after business tax. Tax rates are planning inputs.</small></section>
+<section><h2>Partner distribution</h2><div class="assumptions" id="splitInputs"></div><small>Profit shares must total 100%. Losses use your separate loss percentage. No distributions are made in a loss year.</small></section>
+<section><h2>Compare scenarios</h2><div class="pick"><input id="caseName" maxlength="50" placeholder="Scenario name" aria-label="Scenario name"><button id="keepCase" class="alt">Save scenario</button></div>
+<small>Saved only in this browser on this device. Anyone using this browser profile can see them after signing in.</small><div id="cases"></div><p role="status" id="caseStatus"></p></section>
+</div><div class="results"><aside aria-live="polite" id="roiSummary"></aside><section id="breakdown"></section></div></div></div>
 <article hidden id="library"><div class="pick"><h2 id="historyTitle">Saved quotes</h2><button type="button" class="alt" id="trash">Deleted quotes</button></div><div class="find"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M16 16l6 6"/></svg><input id="search" aria-label="Search quotes" placeholder="Project, author or quote #"></div><div id="history"></div></article>
 <article hidden id="catalogue"><h2>Material catalogue</h2>
 <small>Reference rates from Lotus Trading Co. quotation 26-27/16 (5 May 2026), subject to vendor reconfirmation. Changes apply to new rows only: saved quotes keep their own rates.</small>
@@ -215,4 +258,4 @@ td:last-child{grid-column:3;text-align:right}
 <p><label>Notes and rate sources<textarea id="notes" maxlength="2000" rows="3"></textarea></label></p>
 </section></div><aside><h2>Quote summary</h2><div class="stats" id="stats"></div><p id="warning"></p><button id="save">Save new quote</button> <small>Every save keeps a separate copy.</small></aside>
 </form></div></main>
-<script src="admin.js?v=workspace5"></script></html>
+<script src="admin.js?v=workspace6"></script><script src="roi.js?v=1"></script></html>
