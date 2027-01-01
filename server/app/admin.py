@@ -222,6 +222,11 @@ class Row(BaseModel, extra="forbid"):
 
 
 class Quote(BaseModel, extra="forbid"):
+    customer: str = Field(default="", max_length=120)
+    site: str = Field(default="", max_length=160)
+    validDays: int = Field(default=15, ge=1, le=365)
+    terms: str = Field(default="", max_length=1600)
+    confirmed: bool = False
     project: str = Field(min_length=1, max_length=2000)
     notes: str = Field(max_length=2000)
     width: float = Field(ge=0.01, le=10000)
@@ -276,6 +281,22 @@ def list_quotes(deleted: bool = False, user: str = Depends(current_user)):
     return out
 
 
+@router.get("/quotes/{quote_id}/pdf")
+def quote_pdf(quote_id: int, user: str = Depends(current_user)):
+    from .quotation import render
+    rows = _q("SELECT id, created, data FROM quotes WHERE id=? AND id NOT IN "
+              "(SELECT quote_id FROM deleted_quotes)", (quote_id,))
+    if not rows:
+        raise HTTPException(404, "Save or restore this quote first.")
+    data = json.loads(rows[0]["data"])
+    try:
+        content, filename = render(rows[0], data, totals(data))
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return Response(content, media_type="application/pdf",
+                    headers={"Content-Disposition": f'inline; filename="{filename}"'})
+
+
 @router.post("/quotes/{quote_id}/delete")
 def trash_quote(quote_id: int, user: str = Depends(current_user)):
     with _lock, _conn:
@@ -297,7 +318,7 @@ def restore_quote(quote_id: int, user: str = Depends(current_user)):
 
 @router.post("/quotes", status_code=201)
 def save_quote(body: Quote, user: str = Depends(current_user)):
-    data = body.model_dump()
+    data = body.model_dump(exclude_unset=True)
     return _x("INSERT INTO quotes (author, created, data) VALUES (?, ?, ?)", (user, now_utc(), json.dumps(data)))
 
 
