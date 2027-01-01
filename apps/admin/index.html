@@ -218,6 +218,16 @@ td:last-child{grid-column:3;text-align:right}
 @media(max-width:1100px){.assumptions{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:900px){header nav{gap:4px}.forecast{display:flex;flex-direction:column}.results,.forecast .sheet{width:100%;position:static}.results{display:contents}#roiSummary{order:-1;width:100%}#breakdown{width:100%}}
 @media(max-width:490px){header nav button,header nav button.alt{font-size:11px;padding-inline:2px}#roi .heading h1{font-size:22px}#resetROI{font-size:12px;padding:8px}.assumptions{gap:12px}.assumptions label{display:flex;flex-direction:column;justify-content:end}}
+</style><style>
+#pdfPanel{margin-top:18px;border-top:1px solid #476077;padding-top:16px}
+#pdfPanel button{width:100%}
+#pdfLinks a{color:white;text-decoration:underline;text-underline-offset:4px;font-weight:600;padding:10px 0;display:block;text-align:center}
+#pdfPanel small{line-height:1.5}
+.recipient{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}
+#validDays{max-width:120px}
+.approve{display:flex;align-items:flex-start;gap:10px;margin-top:18px}
+#confirmed{width:18px;height:18px;flex:none;margin:1px 0;accent-color:#e27626}
+@media(max-width:580px){.recipient{grid-template-columns:1fr}}
 </style><header><b><svg width="31" height="28" viewBox="0 0 31 28" fill="#ff8c43" aria-hidden="true"><path d="M0 2h8l8 15 8-15h7L16 28zM11 2h10l-5 9z"/></svg>VELTRO</b>
 <nav hidden id="workspace" aria-label="Workspace"><button id="new"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>New quote</button><button class="alt" id="past"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h16v18H4zM8 8h8M8 12h8M8 16h4"/></svg>Saved quotes</button><button class="alt" id="cat"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Catalogue</button></nav>
 <details id="account"><summary aria-label="Account and appearance"><span class="avatar" id="avatar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7"><path d="M3 7h5m5 0h8M3 17h9m5 0h4"/><circle cx="10" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></span><span id="user">Settings</span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></summary>
@@ -247,7 +257,7 @@ td:last-child{grid-column:3;text-align:right}
 <div class="scroll"><table><thead><tr><th>Material</th><th>Unit</th><th>kg / piece</th><th>&#8377; / pc / mo</th><th>Note</th><th>Updated</th><th></th></tr></thead><tbody id="items"></tbody></table></div>
 <button type="button" id="additem" class="alt">+ Catalogue item</button></article>
 <form id="editor"><div class="heading"><h1 id="title">New rental quote</h1><button type="button" id="example" class="alt">Load sample quote</button></div><div class="sheet"><section><h2>Project details</h2>
-<label>Customer / project<input required maxlength="180" id="project" placeholder="Project name and location"></label>
+<label>Project name<input required maxlength="180" id="project" placeholder="e.g. 100 m elevator shaft"></label>
 <div id="fields" class="fields"></div>
 </section><section>
 <h2>Materials per shaft</h2>
@@ -255,7 +265,16 @@ td:last-child{grid-column:3;text-align:right}
 <p class="pick"><select id="pick" aria-label="Add from catalogue"><option value="">+ Add from catalogue…</option></select><button type="button" id="add" class="alt">+ Custom row</button></p>
 <div class="scroll"><table><thead><tr><th>Material</th><th>Qty / shaft</th><th>kg / piece</th><th>₹ / pc / mo</th><th>All pcs</th><th>Total kg</th><th>₹ / mo</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
 <div class="empty">Choose a catalogue item or add a custom material.</div></section><section>
-<p><label>Notes and rate sources<textarea id="notes" maxlength="2000" rows="3"></textarea></label></p>
-</section></div><aside><h2>Quote summary</h2><div class="stats" id="stats"></div><p id="warning"></p><button id="save">Save new quote</button> <small>Every save keeps a separate copy.</small></aside>
+<h2>Customer quotation</h2>
+<div class="recipient"><label>Prepared for<input maxlength="120" id="customer" placeholder="Customer or company"></label><label>Site address<input maxlength="160" id="site" placeholder="Project location"></label></div>
+<label>Validity in days from save date<input id="validDays" type="number" min="1" max="365" required></label>
+<p><label>Hire terms shown on PDF<textarea rows="6" id="terms" maxlength="1600"></textarea></label></p>
+<label class="approve"><input id="confirmed" type="checkbox">I’ve verified all customer details, materials, rates, GST and terms for issue.</label>
+<small>Unconfirmed or incomplete quotes are marked Draft. Changing the quote clears confirmation.</small>
+</section><section><p><label>Internal notes and rate sources · excluded from PDF<textarea id="notes" maxlength="2000" rows="3"></textarea></label></p>
+</section></div><aside><h2>Quote summary</h2><div class="stats" id="stats"></div><p id="warning"></p><button id="save">Save new quote</button> <small>Every save keeps a separate copy.</small><div id="pdfPanel">
+<button type="button" class="alt" id="makePdf" disabled>Prepare PDF</button>
+<div id="pdfLinks" hidden><a id="viewPdf" target="_blank" rel="noopener">Preview PDF ↗</a><a id="downloadPdf" download>Download PDF</a></div>
+<small role="status" id="pdfStatus">Save a quote to prepare its PDF.</small></div></aside>
 </form></div></main>
-<script src="admin.js?v=workspace7"></script><script src="roi.js?v=1"></script></html>
+<script src="admin.js?v=quotation1"></script><script src="roi.js?v=1"></script></html>
