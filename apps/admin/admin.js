@@ -76,7 +76,8 @@ function row (r = {}) {
 }
 
 function read () {
-  const q = {project: $('project').value.trim(), notes: $('notes').value, rows: []}
+  const q = {customer: $('customer').value.trim(), site: $('site').value.trim(), validDays: +$('validDays').value,
+    terms: $('terms').value.trim(), confirmed: $('confirmed').checked, project: $('project').value.trim(), notes: $('notes').value, rows: []}
   for (const id in fields) q[id] = +$(id).value
   for (const tr of $('rows').rows) {
     const [name, qty, kg, rate] = Array.from(tr.querySelectorAll('input'), i => i.value)
@@ -97,7 +98,43 @@ function totals (q, draw = false) {
   return {pcs, weight, monthly, missing, total: (monthly * q.months + q.extra) * (1 + q.tax / 100)}
 }
 
-function update () {
+let pdfUrl, pdfId, pdfVersion = 0
+function resetPdf (id) {
+  pdfVersion++
+  pdfId = id
+  if (pdfUrl) URL.revokeObjectURL(pdfUrl)
+  pdfUrl = null
+  $('pdfLinks').hidden = true
+  $('makePdf').hidden = false
+  $('makePdf').disabled = !id
+  $('pdfStatus').textContent = id ? 'Uses saved quote #' + id + '. Internal notes stay private.' : 'Save a quote to prepare its PDF.'
+}
+$('makePdf').onclick = async () => {
+  const version = pdfVersion
+  $('makePdf').disabled = true
+  $('pdfStatus').textContent = 'Preparing quotation…'
+  try {
+    const response = await fetch('/api/admin/quotes/' + pdfId + '/pdf', {headers: {'X-Veltro':'1'}})
+    if (!response.ok) throw Error((await response.json()).detail || 'PDF unavailable.')
+    if (!response.headers.get('content-type')?.startsWith('application/pdf')) throw Error('PDF unavailable.')
+    const blob = await response.blob()
+    if (version !== pdfVersion) return
+    const file = response.headers.get('content-disposition')?.match(/filename="([^"]+)"/)?.[1] || 'Veltro.pdf'
+    pdfUrl = URL.createObjectURL(blob)
+    $('viewPdf').href = $('downloadPdf').href = pdfUrl
+    $('downloadPdf').download = file
+    $('pdfStatus').textContent = file.includes('DRAFT') ? 'Draft only. Check customer details, rates and approval.' : 'Customer quotation ready for review.'
+    $('pdfLinks').hidden = false
+    $('makePdf').hidden = true
+  } catch (e) {
+    if (version === pdfVersion) $('pdfStatus').textContent = e.message
+  } finally {
+    if (version === pdfVersion) $('makePdf').disabled = false
+  }
+}
+function update (preserveApproval = false) {
+  if (!preserveApproval) $('confirmed').checked = false
+  resetPdf(null)
   const {pcs, weight, monthly, missing, total} = totals(read(), true)
   $('stats').replaceChildren(...[['Pieces', pcs], ['Weight (kg)', weight], ['Monthly rent', monthly],
     [missing ? 'Partial total' : 'Project total', total]].map(([k, v]) => {
@@ -119,24 +156,36 @@ function show (section) {
   for (const id of ['editor', 'library', 'catalogue', 'roi']) $(id).hidden = id !== section
 }
 
-function openQuote (q, id) {
+const defaultTerms = [
+  'Hire starts on dispatch. Agree return dates and extensions in writing.',
+  'Agree advance payment and refundable security before dispatch.',
+  'Transport, loading and unloading are separate unless included in the stated fees.',
+  'The hirer is responsible for site custody. Loss or damage is assessed at replacement cost.'
+].join('\n')
+function openQuote (q, id, deleted = false) {
+  $('customer').value = q.customer || ''
+  $('site').value = q.site || ''
+  $('validDays').value = q.validDays ?? 15
+  $('terms').value = q.terms ?? defaultTerms
   $('msg').textContent = ''
   show('editor')
   $('title').textContent = id ? 'Review #' + id : 'New rental quote'
   $('save').textContent = id ? 'Save as new quote' : 'Save new quote'
   for (const key in q) if (key !== 'rows' && $(key) && Object.hasOwn(blank, key)) $(key).value = q[key]
   $('rows').replaceChildren(); q.rows.forEach(row); update()
+  $('confirmed').checked = !!q.confirmed
+  resetPdf(deleted ? null : id)
   dirty = false
 }
 
 $('example').onclick = () => {
   if (($('rows').rows.length || $('project').value || $('notes').value) && !confirm('Replace current draft with example?')) return
-  openQuote({...blank, project: 'Sample · 100 m elevator shaft',
-    notes: 'Lotus historical rates and estimated barricade rate. Verify sizes, supports, bracing, connectors and all omitted items. No tax assumed.',
+  openQuote({...blank, project: 'Sample · 100 m elevator shaft', tax: 18,
+    notes: 'Lotus historical rates and estimated barricade rate. Verify sizes, supports, bracing, connectors and all omitted items. Illustrative 18% GST.',
     rows: sample.map(([name, qty, kg, rate]) => ({name, qty, kg, rate}))})
 }
 $('add').onclick = () => { row(); dirty = true; update() }
-$('editor').oninput = () => { $('msg').textContent = ''; dirty = true; update() }
+$('editor').oninput = e => { $('msg').textContent = ''; dirty = true; update(e.target === $('confirmed')) }
 
 // New rows from the catalogue start at quantity 0 and copy the current weight and rate.
 $('pick').onchange = () => {
@@ -191,6 +240,9 @@ $('out').onclick = run(async () => { if (!leaveOk()) return; await api('logout',
 $('new').onclick = () => { if (leaveOk()) openQuote(blank) }
 $('editor').onsubmit = run(async () => {
   const q = read()
+  if (q.confirmed && (!q.customer || !q.site || !q.terms || !q.rows.some(r => r.qty) || q.rows.some(r => r.qty && r.rate === null))) {
+    throw Error('Complete the customer, site, terms and rates, or uncheck confirmation to save a draft.')
+  }
   if (!q.rows.length) throw Error('Add at least one material.')
   $('save').disabled = true
   try {
@@ -241,7 +293,7 @@ function historyList () {
     amount.append(cell(t.missing ? 'partial' : 'complete', t.missing ? 'Partial total' : 'Total'))
     b.replaceChildren(cell('ref', '#' + r.id), project, weight, amount)
     b.className = 'alt'
-    b.onclick = () => openQuote(r.data, r.id)
+    b.onclick = () => openQuote(r.data, r.id, inTrash)
     const line = document.createElement('div')
     const action = document.createElement('button')
     const restoring = inTrash
