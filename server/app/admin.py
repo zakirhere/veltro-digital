@@ -283,16 +283,20 @@ def list_quotes(deleted: bool = False, user: str = Depends(current_user)):
 
 @router.get("/quotes/{quote_id}/pdf")
 def quote_pdf(quote_id: int, user: str = Depends(current_user)):
-    from .quotation import render
     rows = _q("SELECT id, created, data FROM quotes WHERE id=? AND id NOT IN "
               "(SELECT quote_id FROM deleted_quotes)", (quote_id,))
     if not rows:
         raise HTTPException(404, "Save or restore this quote first.")
     data = json.loads(rows[0]["data"])
     try:
+        from .quotation import render
         content, filename = render(rows[0], data, totals(data))
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
+    except Exception as exc:
+        import logging
+        logging.getLogger("veltro").exception("PDF export failed for quote %s", quote_id)
+        raise HTTPException(503, "PDF export is temporarily unavailable. Your quote is saved. Try again.") from exc
     return Response(content, media_type="application/pdf",
                     headers={"Content-Disposition": f'inline; filename="{filename}"'})
 
