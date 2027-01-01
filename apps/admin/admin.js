@@ -3,25 +3,37 @@
 'use strict'
 const $ = id => document.getElementById(id)
 
-const appearance = $('appearance')
 const preferenceKey = 'veltro.admin.appearance'
 function applyPreference (value) {
-  appearance.value = ['light', 'dark'].includes(value) ? value : 'system'
-  $('night').media = appearance.value === 'system' ? '(prefers-color-scheme: dark)'
-    : appearance.value === 'dark' ? 'all' : 'not all'
-  document.documentElement.style.colorScheme = appearance.value === 'system' ? 'light dark' : appearance.value
+  const mode = ['light', 'dark'].includes(value) ? value : 'system'
+  document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)))
+  $('night').media = mode === 'system' ? '(prefers-color-scheme: dark)'
+    : mode === 'dark' ? 'all' : 'not all'
+  document.documentElement.style.colorScheme = mode === 'system' ? 'light dark' : mode
 }
-if (appearance) {
+{
   try { applyPreference(localStorage.getItem(preferenceKey)) } catch { applyPreference('system') }
-  appearance.onchange = () => {
-    applyPreference(appearance.value)
-    try { localStorage.setItem(preferenceKey, appearance.value) } catch { /* Session only */ }
-  }
   window.addEventListener('storage', e => {
     if (e.key === preferenceKey || e.key === null) applyPreference(e.newValue)
   })
 }
 
+const account = $('account')
+document.querySelectorAll('[data-mode]').forEach(button => {
+  button.onclick = () => {
+    applyPreference(button.dataset.mode)
+    try { localStorage.setItem(preferenceKey, button.dataset.mode) } catch { /* Session only */ }
+  }
+})
+document.addEventListener('click', event => {
+  if (!account.contains(event.target)) account.open = false
+})
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && account.open) {
+    account.open = false
+    account.querySelector('summary').focus()
+  }
+})
 const fields = {width: 'Width (m)', depth: 'Depth (m)', height: 'Height (m)', floors: 'Floors', shafts: 'Identical shafts',
   months: 'Months', extra: 'One-time fees ₹', tax: 'Tax %'}
 const sample = [['Base jack', 4, 3.5, 20], ['Vertical 3 m', 136, 14.2, 45], ['Ledger 1.2 m', 400, 4.4, null],
@@ -87,10 +99,10 @@ function totals (q, draw = false) {
 
 function update () {
   const {pcs, weight, monthly, missing, total} = totals(read(), true)
-  $('stats').replaceChildren(...[['Pieces', pcs], ['Weight · kg', weight], ['Known rent / month ₹', monthly],
-    [missing ? 'Partial total ₹' : 'Project total ₹', total]].map(([k, v]) => {
+  $('stats').replaceChildren(...[['Pieces', pcs], ['Weight (kg)', weight], ['Monthly rent', monthly],
+    [missing ? 'Partial total' : 'Project total', total]].map(([k, v]) => {
     const d = document.createElement('div'), s = document.createElement('span'), b = document.createElement('b')
-    s.textContent = k; b.textContent = fmt(v); d.append(s, b); return d
+    s.textContent = k; b.textContent = (k.includes("rent") || k.includes("total") ? "₹" : "") + fmt(v); d.append(s, b); return d
   }))
   $('warning').textContent = missing ? missing + ' missing rate(s) excluded. Confirm tax and fees.' : ''
 }
@@ -161,6 +173,8 @@ const run = f => async e => { e?.preventDefault(); try { await f() } catch (err)
 async function loadCatalogue () { catalogue = await api('catalogue'); fillPicker() }
 
 async function enter (name) {
+  $('workspace').hidden = false
+  $('avatar').textContent = name.slice(0, 1).toUpperCase()
   $('user').textContent = name
   $('login').hidden = true; $('app').hidden = $('out').hidden = false
   openQuote(blank)
@@ -294,3 +308,13 @@ $('cat').onclick = run(async () => {
 $('additem').onclick = () => itemRow()
 
 api('me').then(enter).catch(() => {})
+
+for (const table of document.querySelectorAll('table')) {
+  const labels = Array.from(table.tHead.rows[0].cells, th => th.textContent)
+  const observer = new MutationObserver(changes => {
+    for (const change of changes) for (const tr of change.addedNodes) {
+      if (tr.cells) Array.from(tr.cells).forEach((td, i) => { td.dataset.label = labels[i] })
+    }
+  })
+  observer.observe(table.tBodies[0], {childList: true})
+}
