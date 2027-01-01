@@ -115,7 +115,12 @@ $('makePdf').onclick = async () => {
   $('pdfStatus').textContent = 'Preparing quotation…'
   try {
     const response = await fetch('/api/admin/quotes/' + pdfId + '/pdf', {headers: {'X-Veltro':'1'}})
-    if (!response.ok) throw Error((await response.json()).detail || 'PDF unavailable.')
+    if (!response.ok) {
+      const problem = await response.json().catch(() => null)
+      const fallback = response.status === 401 ? 'Sign in again to prepare the PDF.'
+        : 'Could not prepare PDF (HTTP ' + response.status + '). Your quote is saved. Try again.'
+      throw Error(typeof problem?.detail === 'string' ? problem.detail : fallback)
+    }
     if (!response.headers.get('content-type')?.startsWith('application/pdf')) throw Error('PDF unavailable.')
     const blob = await response.blob()
     if (version !== pdfVersion) return
