@@ -32,8 +32,8 @@ def login(c, name):
 def test_pages(client):
     assert "Veltro" in client.get("/").text
     page = client.get("/admin/").text
-    assert "Quote workspace" in page and '<script src="admin.js?v=workspace6">' in page and "<script>" not in page
-    assert 'id="simulate"' in page and client.get("/admin/roi.js").status_code == 200
+    assert "Quote workspace" in page and '<script src="admin.js?v=workspace7">' in page and "<script>" not in page
+    assert 'id="simulate"' not in page and client.get("/admin/roi.js").status_code == 200
     assert 'id="account"' in page
     assert all(f'data-mode="{mode}"' in page for mode in ("system", "light", "dark"))
     assert client.get("/admin/admin.js").status_code == 200

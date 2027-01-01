@@ -107,8 +107,12 @@ function update () {
   $('warning').textContent = missing ? missing + ' missing rate(s) excluded. Confirm tax and fees.' : ''
 }
 
+function clearRoiHash () {
+  history.replaceState(history.state, '', location.pathname + location.search)
+}
 function show (section) {
-  for (const [key, view] of Object.entries({new: 'editor', past: 'library', cat: 'catalogue', simulate: 'roi'})) {
+  if (section !== 'roi' && location.hash === '#roi') clearRoiHash()
+  for (const [key, view] of Object.entries({new: 'editor', past: 'library', cat: 'catalogue'})) {
     if (section === view) $(key).setAttribute('aria-current', 'page')
     else $(key).removeAttribute('aria-current')
   }
@@ -177,7 +181,8 @@ async function enter (name) {
   $('avatar').textContent = name.slice(0, 1).toUpperCase()
   $('user').textContent = name
   $('login').hidden = true; $('app').hidden = $('out').hidden = false
-  openQuote(blank)
+  if (location.hash === '#roi') show('roi')
+  else openQuote(blank)
   await loadCatalogue()
 }
 
@@ -319,9 +324,17 @@ for (const table of document.querySelectorAll('table')) {
   observer.observe(table.tBodies[0], {childList: true})
 }
 
-$('simulate').onclick = () => {
-  if (!leaveOk()) return
+window.addEventListener('hashchange', () => {
+  if ($('app').hidden) return
+  if (location.hash !== '#roi') {
+    if (!$('roi').hidden) openQuote(blank)
+    return
+  }
+  if (!leaveOk()) {
+    clearRoiHash()
+    return
+  }
   dirty = false
   $('msg').textContent = ''
   show('roi')
-}
+})
