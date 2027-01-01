@@ -32,7 +32,7 @@ def login(c, name):
 def test_pages(client):
     assert "Veltro" in client.get("/").text
     page = client.get("/admin/").text
-    assert "Quote workspace" in page and '<script src="admin.js?v=workspace7">' in page and "<script>" not in page
+    assert "Quote workspace" in page and '<script src="admin.js?v=quotation1">' in page and "<script>" not in page
     assert 'id="simulate"' not in page and client.get("/admin/roi.js").status_code == 200
     assert 'id="account"' in page
     assert all(f'data-mode="{mode}"' in page for mode in ("system", "light", "dark"))
@@ -146,3 +146,22 @@ def test_delete_and_restore_single_revision(client):
     assert client.post(target + "/restore", headers=H).status_code == 200
     assert client.get(path, headers=H).json() == original
     assert client.get(path + "?deleted=true", headers=H).json() == []
+
+
+def test_quote_pdf(client, tmp_path):
+    path = "/api/admin/quotes"
+    assert client.get(path + "/1/pdf", headers=H).status_code == 401
+    login(client, "Zakir")
+    q = dict(QUOTE, customer="Customer", site="Thane", terms="Payment on dispatch", confirmed=True)
+    for draft in (True, False):
+        if not draft:
+            q["rows"] = [dict(name="Ledger", qty=2, kg=4.4, rate=20)]
+        key = client.post(path, json=q, headers=H).json()
+        url = f"{path}/{key}"
+        response = client.get(url + "/pdf", headers=H)
+        assert response.content.startswith(b"%PDF-")
+        assert ("DRAFT" in response.headers["content-disposition"]) == draft
+        assert response.headers["cache-control"] == "no-store"
+        assert client.get(url + "/pdf").status_code == 403
+        client.post(url + "/delete", headers=H)
+        assert client.get(url + "/pdf", headers=H).status_code == 404
