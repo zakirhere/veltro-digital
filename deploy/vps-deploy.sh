@@ -54,6 +54,9 @@ REQ_HASH="$(sha256sum "$APP/server/requirements.txt" | awk '{print $1}')"
 if [ "$REQ_HASH" != "$(cat "$STATE/requirements.sha256" 2>/dev/null || true)" ]; then
   echo "== Python packages changed: install"
   "$APP/server/.venv/bin/pip" install -q --only-binary=:all: -r "$APP/server/requirements.txt"
+  # pip runs as root under umask 027. New packages must be readable by the service.
+  chown -R root:veltro "$APP/server/.venv"
+  chmod -R g+rX,g-w,o-rwx "$APP/server/.venv"
   echo "$REQ_HASH" > "$STATE/requirements.sha256"
 fi
 
